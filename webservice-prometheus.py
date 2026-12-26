@@ -6,6 +6,7 @@ import time
 app = Flask(__name__)
 
 REQUEST_COUNT = Counter('factorial_requests_total', 'Total de solicitudes recibidas')
+REQUEST_ERRORS = Counter('factorial_errors_total', 'Total de solicitudes fallidas')
 REQUEST_IN_PROGRESS = Gauge('factorial_requests_in_progress', 'Solicitudes en progreso')
 REQUEST_LATENCY = Histogram('factorial_request_latency_seconds', 'Distribución de latencias')
 REQUEST_STATS = Summary('factorial_request_summary_seconds', 'Estadísticas de latencias')
@@ -20,6 +21,9 @@ def factorial():
         n = int(request.args.get('number', 1))
         result = math.factorial(n)
         return jsonify({'number': n, 'factorial': result})
+    except ValueError:
+        REQUEST_ERRORS.inc()
+        return jsonify({'error': 'Introduce un número entero no negativo'}), 400
     finally:
         latency = time.time() - start_time
         REQUEST_LATENCY.observe(latency)  # Registrar latencia en histogram
